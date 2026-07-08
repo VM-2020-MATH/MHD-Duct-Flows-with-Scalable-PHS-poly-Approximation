@@ -1,5 +1,5 @@
 function [D,Dxx,Dx,Dy]= weights_RBF_FD_PolyHarmonic_Scaled(x,y,h,IDX)
-% Hint: Some parts of this MATLAB code is adopted from the written code by Natasha
+% Hint: Some parts of this MATLAB code is taken from the written code by Natasha
 % Flyer and her co-authors 
 
 % Inputs: 
