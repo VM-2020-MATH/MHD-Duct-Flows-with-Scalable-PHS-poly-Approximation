@@ -16,4 +16,5 @@ Authors:
 3. Maryam Mohammadi,  Faculty of Mathematical Sciences and Computer, Kharazmi University, Tehran, Iran
 
 Reference:
-Vahid Mohammadi, Stefano De Marchi and Maryam Mohammadi, Scalable PHS+Poly RBF-FD for High-Hartmann MHD Duct Flows (2026), will be submitted.
+Vahid Mohammadi, Stefano De Marchi and Maryam Mohammadi, A Scalable PHS+Poly RBF-FD Method with Tanh Grid Stretching for High Hartmann
+MHD Duct Flows (2026), submitted to Journal of Computational Science.
