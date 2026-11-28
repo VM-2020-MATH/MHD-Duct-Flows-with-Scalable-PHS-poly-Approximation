@@ -5,7 +5,7 @@ The name of files are:
 
 and
 
-"weights_RBF_FD_Polyharmonic_Scaled.m"
+"weights_RBF_FD_Polyharmonic_Shifting_Scaling.m"
 
 The user can simply executes the main code from "MHD_Scalable_PHS_Poly.m", and he/she is able to change all parameters and constants to generate the numerical results. 
 Note that, to run the code "MHD_Scalable_PHS_Poly.m", the code file "weights_RBF_FD_Polyharmonic_Scaled.m" should be added in its patch. So, the user needs to downlaod both files.  
