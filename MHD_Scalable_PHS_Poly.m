@@ -1,16 +1,20 @@
 clearvars; close all; clc;
 % Spatial step
-a=-1; b=1; NN =50; h=(b-a)/NN;
+a=-1; b=1; NN =64; h=(b-a)/NN;
 % Hartmann number & Angle
 M=100; alp=pi/2; Mx=M*sin(alp); My=M*cos(alp);
 % Trial points (a tanh-based grid stretching)
-c=2.5; % Choose c=8 if M=10000
+% Find a proper c for computing betax
+dd=2; cc=1;
+c1=h*M*(dd*(sech(dd)^2/tanh(dd)));
+c2=h*M*(cc*(sech(cc)^2/tanh(cc)));
+c=(c1+c2)/2; % the mid point of the interval (c1,c2)
 % Define the modified function and its derivative
 f=@(Q) Q*(sech(Q))^2-(c/(h*max(Mx,My)))*tanh(Q);
 syms Q;
 df=inline(diff(f(Q),Q),'Q');
-% Apply the Newton-Raphson algorithm for finding betax (similarly for betay)
-% Initial guess (this is due to the assumption (betax and betay>0))
+% Apply the Newton-Raphson algorithm for finding betax
+% Initial guess (this is due to the assumption (betax>0))
 Q0=1; ite=0;
 while(1)
     Q=Q0-(f(Q0)/df(Q0));
@@ -21,11 +25,28 @@ while(1)
     end
     Q0=Q;
 end
-QH=Q;
-% Put QH as betax and betay
-betax=QH; betay=QH;
-
-%1D coordinate generation
+QH=Q;  betax=QH;
+% Find a proper c for computing betay 
+dd=0.001; cc=0.0001;
+c1=h*sqrt(M)*(dd*(sech(dd)^2/tanh(dd)));
+c2=h*sqrt(M)*(cc*(sech(cc)^2/tanh(cc)));
+c=(c1+c2)/2;
+% Define the modified function and its derivative
+f=@(Q) Q*(sech(Q))^2-(c/(h*max(sqrt(Mx),sqrt(My))))*tanh(Q);
+syms Q;
+df=inline(diff(f(Q),Q),'Q');
+Q0=1; ite=0;
+while(1)
+    Q=Q0-(f(Q0)/df(Q0));
+    ite=ite+1;
+    disp(ite)
+    if norm(Q-Q0,inf)<10^(-12)
+        break;
+    end
+    Q0=Q;
+end
+Qs=Q; betay=Qs;
+%1D coordinate generation (uniform points)
 u=a:h:b;
 % Smooth nonlinear mapping: tanh gives nice boundary clustering
 fx = @(x) (tanh(betax*x))/tanh(betax);
@@ -41,29 +62,30 @@ indb2=find(X(:,1)==b);                        Xb2=X(indb2,:); Nb2=length(Xb2);
 indb3=find(X(:,2)==a & X(:,1)>a & X(:,1)<b);  Xb3=X(indb3,:); Nb3=length(Xb3);
 indb4=find(X(:,2)==b & X(:,1)>a & X(:,1)<b);  Xb4=X(indb4,:); Nb4=length(Xb4);
 Xb=[Xb1;Xb2;Xb3;Xb4]; Nb=length(Xb);
-% All Trial (Interior with boundary) points
+% All Trial (interior and boundary) points
 X=[Xb;XI]; N=length(X);
 
 % Compute the fill distance of X for the scale h
-sz=[100 100];
+sz=[141 141];
 [llf,ttf]=meshgrid(linspace(a,b,sz(2)),linspace(a,b,sz(1)));
 Xf=[llf(:) ttf(:)];
 DM_eva=sqrt((Xf(:,1)-X(:,1)').^2+(Xf(:,2)-X(:,2)').^2);
 h=max(min(DM_eva'));
 % Construct all required differentiation matrices form (PHS+poly approximation)
 % Use Knnsearch algorithm
-ns=90;                    % The number of trial points in each stencil
+ns=120;                    % The number of trial points in each stencil
 Mdl = KDTreeSearcher(X);
-[IDX,~]= knnsearch(Mdl,[X(:,1),X(:,2)],'K',ns);
-[A,Axx,Ax,Ay]=weights_RBF_FD_PolyHarmonic(X,X,h,IDX);
+[IDX,dist]= knnsearch(Mdl,[X(:,1),X(:,2)],'K',ns);
+SuppSize = max(dist,[],2);
+[A,Axx,Ax,Ay]=weights_RBF_FD_PolyHarmonic_Shifting_Scaling(X,X,IDX,SuppSize);
 
 % The coefficient matrix related to discretization of the decoupled
 % equation
-ATUbif=Axx(Nb+1:N,:)+Mx*Ax(Nb+1:N,:)+My*Ay(Nb+1:N,:)+Axx(Nb+1:N,:); % For U
+ATUbif=Axx(Nb+1:N,:)+Mx*Ax(Nb+1:N,:)+My*Ay(Nb+1:N,:); % For U
 ATU=[A(1:Nb,:);ATUbif];
 ATU=sparse(ATU);
 
-ATHbif=Axx(Nb+1:N,:)-Mx*Ax(Nb+1:N,:)-My*Ay(Nb+1:N,:)+Axx(Nb+1:N,:); % For H
+ATHbif=Axx(Nb+1:N,:)-Mx*Ax(Nb+1:N,:)-My*Ay(Nb+1:N,:); % For H
 ATH=[A(1:Nb,:);ATHbif];
 ATH=sparse(ATH);
 
@@ -73,15 +95,15 @@ p = symrcm(ATU); RU = ATU(p,p);
 q = symrcm(ATH); RH = ATH(q,q);
 
 % Solve the obtained two separate linear system of algebraic equations
-rhsU=[zeros(Nb,1);-ones(N,1)];
+rhsU=[zeros(Nb,1);-ones(NI,1)];
 rhsU=sparse(rhsU(p));
 UU=RU\rhsU;
 U(p)=UU;
 
-rhsH=[zeros(Nb,1);-ones(N,1)];
+rhsH=[zeros(Nb,1);-ones(NI,1)];
 rhsH=sparse(rhsH(q));
 HH=RH\rhsH;
-H(p)=HH;
+H(q)=HH;
 
 % Approximate solutions to the velocity (V) and magnetic (B) fields
 V=(U(1:N)+H(1:N))/2;
@@ -90,8 +112,9 @@ B=(U(1:N)-H(1:N))/2;
 xx=[ll(:) tt(:)];
 Mbar=sz(1)*sz(2);
 Mdl = KDTreeSearcher(X);
-[IDXI,~] = knnsearch(Mdl,[xx(:,1),xx(:,2)],'K',ns);
-[AI,~,~,~]=weights_RBF_FD_PolyHarmonic(X,xx,h,IDXI);
+[IDXI,dist] = knnsearch(Mdl,[xx(:,1),xx(:,2)],'K',ns);
+SuppSize = max(dist,[],2);
+[AI,~,~,~]=weights_RBF_FD_PolyHarmonic_Shifting_Scaling(X,xx,IDXI,SuppSize);
 
 % Make the approximate solutions at test points
 uapp=AI(:,1:N)*V';              sigmaapp=AI(:,1:N)*B';    
