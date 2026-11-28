@@ -17,4 +17,4 @@ Authors:
 
 Reference:
 Vahid Mohammadi, Stefano De Marchi and Maryam Mohammadi, A Scalable PHS+Poly RBF-FD Method with Tanh Grid Stretching for High Hartmann
-MHD Duct Flows (2026), submitted to Journal of Computational Science.
+MHD Duct Flows (2026), submitted to the Journal Mathematics and Computers in Simulation.
