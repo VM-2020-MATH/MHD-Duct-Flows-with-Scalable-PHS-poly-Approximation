@@ -66,7 +66,7 @@ Xb=[Xb1;Xb2;Xb3;Xb4]; Nb=length(Xb);
 X=[Xb;XI]; N=length(X);
 
 % Compute the fill distance of X for the scale h
-sz=[141 141];
+sz=[120 120];
 [llf,ttf]=meshgrid(linspace(a,b,sz(2)),linspace(a,b,sz(1)));
 Xf=[llf(:) ttf(:)];
 % Construct all required differentiation matrices form (PHS+poly approximation)
