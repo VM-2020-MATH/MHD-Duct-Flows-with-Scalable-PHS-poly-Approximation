@@ -69,8 +69,6 @@ X=[Xb;XI]; N=length(X);
 sz=[141 141];
 [llf,ttf]=meshgrid(linspace(a,b,sz(2)),linspace(a,b,sz(1)));
 Xf=[llf(:) ttf(:)];
-DM_eva=sqrt((Xf(:,1)-X(:,1)').^2+(Xf(:,2)-X(:,2)').^2);
-h=max(min(DM_eva'));
 % Construct all required differentiation matrices form (PHS+poly approximation)
 % Use Knnsearch algorithm
 ns=120;                    % The number of trial points in each stencil
